@@ -1,0 +1,56 @@
+{
+  "default_palette": "Okabe-Ito",
+  "palettes": {
+    "Okabe-Ito": [
+      "#0072B2",
+      "#D55E00",
+      "#009E73",
+      "#CC79A7",
+      "#E69F00",
+      "#56B4E9",
+      "#000000",
+      "#F0E442"
+    ],
+    "Viridis": [
+      "#440154",
+      "#31688e",
+      "#35b779",
+      "#fde725"
+    ],
+    "Cividis": [
+      "#00224e",
+      "#575d6d",
+      "#a59c74",
+      "#fee838"
+    ],
+    "Tol": [
+      "#4477aa",
+      "#ee6677",
+      "#228833",
+      "#ccbb44"
+    ]
+  },
+  "chart_type_policy": {
+    "boxplot_with_jitter": "distribution with individual values",
+    "grouped_mean_ci_dotplot": "mean and uncertainty",
+    "line_trend_with_error_band": "ordered trend",
+    "scatter_regression_with_ci_and_residuals": "continuous association",
+    "horizontal_sorted_bar": "ranked categories",
+    "stacked_proportion_bar": "parts of a whole",
+    "faceted_small_multiples": "separate groups, common scales"
+  },
+  "forbidden": {
+    "pie_chart": "angle obscures differences",
+    "grouped_bar": "time requires ordered spacing",
+    "bar_chart": "hidden distribution"
+  },
+  "journal": {
+    "science_single_col": 85,
+    "science_double_col": 175,
+    "nature_single_col": 89,
+    "nature_double_col": 183
+  },
+  "font": "DejaVu Sans, Noto Sans CJK SC, sans-serif",
+  "min_delta_E": 10,
+  "min_delta_L": 12
+}

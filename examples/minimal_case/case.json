@@ -1,0 +1,119 @@
+{
+  "case_id": "synthetic-visual-01",
+  "resources": [
+    {
+      "path": "task.md"
+    }
+  ],
+  "output_contract": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+      "result": {
+        "type": "object",
+        "properties": {
+          "case_id": {},
+          "status": {
+            "enum": [
+              "complete",
+              "partial"
+            ]
+          },
+          "summary": {
+            "$ref": "#/$defs/summary"
+          },
+          "sources": {
+            "type": "array",
+            "items": {}
+          },
+          "uncertainty": {
+            "type": "array",
+            "items": {}
+          },
+          "change_records": {
+            "type": "array",
+            "items": {}
+          },
+          "charts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/chart"
+            }
+          },
+          "statistics": {
+            "type": "array",
+            "items": {}
+          },
+          "row_accounting": {
+            "type": "object"
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "case_id",
+          "status",
+          "summary",
+          "sources",
+          "uncertainty",
+          "change_records",
+          "charts",
+          "statistics",
+          "row_accounting",
+          "artifacts"
+        ],
+        "additionalProperties": false
+      },
+      "summary": {
+        "type": "object",
+        "properties": {
+          "charts": {
+            "type": "integer"
+          },
+          "kept": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "charts",
+          "kept"
+        ],
+        "additionalProperties": false
+      },
+      "chart": {
+        "type": "object",
+        "properties": {
+          "chart_id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "chart_type": {
+            "type": "string"
+          },
+          "max_element_err": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "chart_id",
+          "path",
+          "caption",
+          "chart_type",
+          "max_element_err"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "allOf": [
+      {
+        "$ref": "#/$defs/result"
+      }
+    ]
+  }
+}

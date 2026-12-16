@@ -1,0 +1,22 @@
+sample,stage,ion,value,unit,delta_mv
+s0,Stage I,Na,1,ug/mL,-7
+s1,Stage I,Na,0,mg/L,-6
+s2,Stage I,Na,3,ug/mL,-5
+s3,Stage I,Na,2,mg/L,-4
+s4,Stage I,Na,4,ug/mL,-3
+s5,Stage II,Na,5,mg/L,-2
+s6,Stage II,Na,7,ug/mL,-1
+s7,Stage II,Na,5,mg/L,0
+s8,Stage II,Na,8,ug/mL,1
+s9,Stage II,Na,6,mg/L,2
+s10,Stage III,Na,6,ug/mL,3
+s11,Stage III,Na,9,mg/L,4
+s12,Stage III,Na,10,ug/mL,5
+s13,Stage III,Na,9,mg/L,6
+s14,Stage III,Na,7,ug/mL,7
+s15,Stage I,Na,NA,mg/L,8
+s16,Stage I,Na,ND,ug/mL,9
+s17,Stage I,Na,-999,mg/L,10
+s18,Stage I,Na,<0.05,ug/mL,11
+s19,Stage I,Na,-2,mg/L,12
+s0,Stage I,Na,1,ug/mL,-7

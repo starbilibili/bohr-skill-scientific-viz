@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "charts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chart_id": {
+            "type": "string"
+          },
+          "table_id": {
+            "type": "string"
+          },
+          "x": {
+            "type": "string"
+          },
+          "y": {
+            "type": "string"
+          },
+          "chart_type": {
+            "enum": [
+              "boxplot_with_jitter",
+              "grouped_mean_ci_dotplot",
+              "line_trend_with_error_band",
+              "scatter_regression_with_ci_and_residuals",
+              "horizontal_sorted_bar",
+              "stacked_proportion_bar",
+              "faceted_small_multiples"
+            ]
+          },
+          "error_bar_type": {
+            "enum": [
+              "IQR",
+              "MAD",
+              "SD",
+              "SE",
+              "CI95",
+              "none"
+            ]
+          },
+          "rejected_charts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chart_type": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "chart_type",
+                "reason"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "design_type": {
+            "type": "string"
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "journal": {
+            "type": "string"
+          },
+          "redundant_encoding": {
+            "type": "boolean",
+            "default": false
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "min_font_pt": {
+            "type": "number"
+          },
+          "line_width_pt": {
+            "type": "number"
+          },
+          "dpi": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chart_id",
+          "table_id",
+          "x",
+          "y",
+          "chart_type",
+          "error_bar_type",
+          "rejected_charts"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "column_mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "table_id": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "scale": {
+            "type": "string"
+          },
+          "ordinal_levels": {
+            "type": "array",
+            "items": {}
+          },
+          "unit": {
+            "type": "string"
+          },
+          "missing_codes": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "table_id",
+          "column"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "dedup_policy": {
+      "type": "object"
+    },
+    "unit_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "charts"
+  ],
+  "additionalProperties": true
+}

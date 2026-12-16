@@ -1,0 +1,141 @@
+{
+  "plan": {
+    "charts": [
+      {
+        "chart_id": "F1",
+        "table_id": "T01",
+        "x": "stage",
+        "y": "value",
+        "chart_type": "boxplot_with_jitter",
+        "error_bar_type": "IQR",
+        "redundant_encoding": true,
+        "rejected_charts": [
+          {
+            "chart_type": "bar_chart",
+            "reason": "Few observations per stage, show dispersion."
+          }
+        ],
+        "design_type": "k_independent"
+      },
+      {
+        "chart_id": "F2",
+        "table_id": "T02",
+        "x": "day",
+        "y": "response",
+        "chart_type": "line_trend_with_error_band",
+        "error_bar_type": "SE",
+        "redundant_encoding": true,
+        "rejected_charts": [
+          {
+            "chart_type": "grouped_bar",
+            "reason": "Continuous time requires spacing."
+          }
+        ],
+        "title": "Daily response"
+      },
+      {
+        "chart_id": "F3",
+        "table_id": "T02",
+        "x": "category",
+        "y": "response",
+        "chart_type": "horizontal_sorted_bar",
+        "error_bar_type": "none",
+        "redundant_encoding": true,
+        "rejected_charts": [
+          {
+            "chart_type": "pie_chart",
+            "reason": "Ten classes make angle comparison difficult."
+          }
+        ],
+        "aggregate": "sum",
+        "top_k": 5,
+        "title": "Category totals"
+      }
+    ],
+    "column_mappings": [
+      {
+        "table_id": "T01",
+        "column": "value",
+        "unit": "mg/L",
+        "unit_col": "unit",
+        "bounds": [
+          0,
+          100
+        ]
+      },
+      {
+        "table_id": "T02",
+        "column": "day",
+        "unit": "d"
+      },
+      {
+        "table_id": "T02",
+        "column": "response",
+        "unit": "mV"
+      }
+    ],
+    "dedup_policy": {
+      "T01": [
+        "sample"
+      ]
+    },
+    "unit_rules": [
+      {
+        "from": "ug/mL",
+        "to": "mg/L"
+      }
+    ]
+  },
+  "reconcile_payload": {
+    "figure_interpretations": [
+      {
+        "chart_id": "F1",
+        "text": "Stage medians increase in this sample."
+      },
+      {
+        "chart_id": "F2",
+        "text": "Mean response increases across visits."
+      },
+      {
+        "chart_id": "F3",
+        "text": "Length encodes the sum over visits."
+      }
+    ],
+    "caption_blocks": [
+      {
+        "chart_id": "F1",
+        "text": "Dots show individual measurements."
+      },
+      {
+        "chart_id": "F2",
+        "text": "The band depicts uncertainty of the mean."
+      },
+      {
+        "chart_id": "F3",
+        "text": "Other pools remaining categories."
+      }
+    ],
+    "claims": [
+      {
+        "id": "C1",
+        "text": "The observed trend cannot prove causality.",
+        "chart_id": "F2"
+      }
+    ],
+    "uncertainty": [
+      "Observational comparison only."
+    ]
+  },
+  "review_overlay": {
+    "updates": [
+      {
+        "chart_id": "F1",
+        "changes": {
+          "title": "Stage distribution"
+        },
+        "quote": "Use Stage distribution as the panel title."
+      }
+    ]
+  },
+  "draft": "Check individual values before interpreting group differences."
+}

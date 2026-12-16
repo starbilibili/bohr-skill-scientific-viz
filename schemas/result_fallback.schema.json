@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "case_id": {},
+    "status": {
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "summary": {},
+    "sources": {
+      "type": "array",
+      "items": {}
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {}
+    },
+    "change_records": {
+      "type": "array",
+      "items": {}
+    },
+    "charts": {
+      "type": "array",
+      "items": {}
+    },
+    "statistics": {
+      "type": "array",
+      "items": {}
+    },
+    "row_accounting": {
+      "type": "object"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {}
+    }
+  },
+  "required": [
+    "case_id",
+    "status",
+    "summary",
+    "sources",
+    "uncertainty",
+    "change_records",
+    "charts",
+    "statistics",
+    "row_accounting",
+    "artifacts"
+  ],
+  "additionalProperties": true
+}

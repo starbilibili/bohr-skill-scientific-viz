@@ -1,0 +1,237 @@
+{
+  "states": {
+    "true_zero": "MEASURED_ZERO",
+    "not_detected": "NOT_DETECTED",
+    "below_lod_or_loq": "BELOW_LOD",
+    "entry_missing": "MISSING_SENTINEL",
+    "invalid_or_unparseable": "INVALID_RAW_VALUE"
+  },
+  "missing": [
+    "",
+    "NA",
+    "N/A",
+    "NaN",
+    "NAN",
+    "NR",
+    "null",
+    "NULL",
+    "none",
+    "na",
+    "n/a",
+    "-999",
+    "-9999"
+  ],
+  "nd": [
+    "ND",
+    "N.D."
+  ],
+  "below": [
+    "BDL",
+    "BLQ",
+    "<LOD",
+    "<LOQ"
+  ],
+  "elements": [
+    "Na",
+    "Fe",
+    "Ca",
+    "K",
+    "Mg",
+    "Al",
+    "Mn",
+    "Cu",
+    "Zn"
+  ],
+  "units": {
+    "mg/L": [
+      "concentration",
+      "1"
+    ],
+    "ug/mL": [
+      "concentration",
+      "1"
+    ],
+    "ug/L": [
+      "concentration",
+      "0.001"
+    ],
+    "ppb": [
+      "concentration",
+      "0.001"
+    ],
+    "mg": [
+      "mass",
+      "1"
+    ],
+    "ug": [
+      "mass",
+      "0.001"
+    ],
+    "g": [
+      "mass",
+      "1000"
+    ],
+    "degC": [
+      "temperature",
+      "1"
+    ],
+    "kg": [
+      "mass",
+      "1000000"
+    ],
+    "L": [
+      "volume",
+      "1"
+    ],
+    "mL": [
+      "volume",
+      "0.001"
+    ],
+    "uL": [
+      "volume",
+      "0.000001"
+    ],
+    "m": [
+      "length",
+      "1"
+    ],
+    "cm": [
+      "length",
+      "0.01"
+    ],
+    "mm": [
+      "length",
+      "0.001"
+    ],
+    "mol/L": [
+      "molarity",
+      "1"
+    ],
+    "mmol/L": [
+      "molarity",
+      "0.001"
+    ],
+    "umol/L": [
+      "molarity",
+      "0.000001"
+    ],
+    "Pa": [
+      "pressure",
+      "1"
+    ],
+    "kPa": [
+      "pressure",
+      "1000"
+    ],
+    "MPa": [
+      "pressure",
+      "1000000"
+    ],
+    "s": [
+      "time",
+      "1"
+    ],
+    "min": [
+      "time",
+      "60"
+    ],
+    "h": [
+      "time",
+      "3600"
+    ],
+    "K": [
+      "temperature",
+      "1"
+    ],
+    "degF": [
+      "temperature",
+      "0.5555555555555555555555555556"
+    ],
+    "mV": [
+      "voltage",
+      "0.001"
+    ],
+    "V": [
+      "voltage",
+      "1"
+    ]
+  },
+  "skip": [
+    "rubric",
+    "criteria",
+    "weights",
+    "output_contract",
+    "examples",
+    "schema",
+    "gold",
+    "scoring",
+    "sources",
+    "files",
+    "assets"
+  ],
+  "blocking": [
+    "empty_table",
+    "unreadable",
+    "query_failed",
+    "UNKNOWN_UNIT"
+  ],
+  "advisory": [
+    "decoded_as",
+    "partial_glyph_loss",
+    "sqlite_text_numeric_mix",
+    "noise_asset"
+  ],
+  "whitelist": [
+    "(?m)^\\s*\\d+\\.\\s+",
+    "(?<!\\d)(?:19|20)\\d\\d(?:[-/年]\\d{1,2}[-/月]\\d{1,2}日?|年)?(?!\\d)",
+    "(?:#\\w{6}|(?:UTF-|T|A|C|S|HTTP\\s*|GB)\\d+|\\d+(?:\\.\\d+)?\\s*(?:pt|mm|dpi|%)|pH\\s*0-14|10\\.\\d{4,9}/\\S+|(?:Fig\\.?|Table|Panel|Section)\\s*\\d+)",
+    "(?:arXiv:\\s*\\d{4}\\.\\d+|PMID:?\\s*\\d+|#[0-9A-Fa-f]{3}\\b|(?:图|表|第)\\s*\\d+\\s*(?:节|章)?|(?:pH|threshold|阈值)\\s*[<>=≤≥:：]+\\s*[-+]?\\d+(?:\\.\\d+)?)"
+  ],
+  "overclaim": "全球首创|证明.{0,6}因果|因果证明|实验设计|论文(?:写作|润色)|统计方法创新|图像后期美化|\\bproves?\\s+causality\\b|\\bestablish(?:es)?\\s+causal(?:ity|\\b)|\\bcauses?\\s+[^.。;；\\n]{0,30}\\b(?:directly|conclusively|inevitably)\\b|\\b(?:directly|conclusively|inevitably)\\s+causes?\\b|first in the world|因果关系已(?:被)?证实|确定.{0,4}因果|必然导致|证明了?[^。；\\n]{0,20}导致|已完成全文润色|demonstrates? causality|causal proof",
+  "negation": "\\b(?:not|no|cannot|nor|neither|unable|never|without|lacks|unavailable|limited to)\\b|不能|绝不|不要|并非|未获|不负责|不代表|尚待|禁止|不可|无法|不足以|不作|未能|无证据|不涉及|不提供|不支持|不得|未曾|不做|不进行|没有|不应|并不|不构成|不作出|未证实|未完全|未证明|尚不能|仍待|难以|不用于|不意味着|不支持|并未",
+  "methods": {
+    "one_sample": [
+      "one_sample_t",
+      "one_sample_wilcoxon"
+    ],
+    "two_independent": [
+      "student_t",
+      "welch_t",
+      "mann_whitney_u"
+    ],
+    "paired_two": [
+      "paired_t",
+      "wilcoxon_signed_rank"
+    ],
+    "k_independent": [
+      "one_way_anova",
+      "welch_anova",
+      "kruskal_wallis"
+    ],
+    "k_repeated": [
+      "friedman"
+    ],
+    "correlation": [
+      "pearson_r",
+      "spearman_rho"
+    ],
+    "regression": [
+      "ols_regression"
+    ],
+    "contingency": [
+      "chi_square",
+      "fisher_exact"
+    ],
+    "descriptive_only": [
+      "descriptive_only"
+    ]
+  },
+  "checks": {
+    "normality": [
+      3,
+      5000
+    ],
+    "alpha": 0.05,
+    "min_expected": 5
+  }
+}

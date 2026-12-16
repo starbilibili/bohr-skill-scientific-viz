@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "figure_interpretations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chart_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "chart_id",
+          "text"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "caption_blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chart_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "chart_id",
+          "text"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {}
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {}
+    },
+    "contract_values": {
+      "type": "object"
+    },
+    "unresolved_exceptions": {
+      "type": "array",
+      "items": {}
+    },
+    "rejected_chart_rationales": {
+      "type": "array",
+      "items": {}
+    }
+  },
+  "required": [
+    "figure_interpretations",
+    "caption_blocks"
+  ],
+  "additionalProperties": true
+}

@@ -1,0 +1,21 @@
+{
+  "ordinal_levels": {
+    "stage": [
+      "Stage I",
+      "Stage II",
+      "Stage III"
+    ]
+  },
+  "ion": "Na is sodium",
+  "value": "continuous, mg/L or ug/mL, nonnegative",
+  "delta_mv": "signed mV",
+  "missing": [
+    "NA",
+    "ND",
+    "-999",
+    "<0.05"
+  ],
+  "day": "time in days",
+  "category": "nominal",
+  "journal": "science_single_col"
+}
