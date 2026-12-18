@@ -1,6 +1,20 @@
 from viz_reconciler import *
 
 
+CHEM_CONTEXT = re.compile(
+    r"NMR|carbon|site|atom|position|label|isotope|ring|alkyl|bond|shift"
+    r"|碳|位点|标记|核磁|同位素|\[C\d+\]\s*[-–—]\s*\[C\d+\]",
+    re.I,
+)
+
+
+def md_table(headers, rows):
+    out = ["| " + " | ".join(headers) + " |", "|" + "|".join(["---"] * len(headers)) + "|"]
+    for row in rows:
+        out.append("| " + " | ".join(str(x) for x in row) + " |")
+    return "\n".join(out)
+
+
 def project(base, schema, extra):
     for k, v in extra.items():
         if k not in base:
@@ -23,8 +37,10 @@ def assemble(w, case, m, draft, append, projection):
     claims = m["claims"]
     audit_prose(draft, f)
     known = {x["id"]: x for x in claims}
-    for cid in re.findall(r"\[(C\d+)\]", draft):
-        require(cid in known, "unknown claim")
+    for line in draft.splitlines():
+        for cid in re.findall(r"\[(C\d+)\]", line):
+            if cid not in known:
+                require(CHEM_CONTEXT.search(line), "unknown claim")
     for x in claims:
         anchor = "[" + x["id"] + "]"
         if anchor not in draft and append:
@@ -79,36 +95,127 @@ def assemble(w, case, m, draft, append, projection):
     for t in inv["tables"]:
         k = "cleaned_tables/" + t["table_id"] + ".csv"
         art[k] = readable(w / k).read_bytes()
-    report = ["# Scientific visualization audit", "## 1. Sources"] + [
-        t["asset_id"] + " " + t["relpath"] + " " + str(t["sha256"]) for t in sources
-    ]
-    report += [
+    gate_note = "partial（存在阻断项）" if issues else "候选就绪（待 8 项门禁终审，以 result.json 为准）"
+    acc = f["row_accounting"]
+    quick = md_table(
+        ["项目", "值"],
+        [
+            ["图件数", len(cards)],
+            ["保留行数", summary["kept"]],
+            ["门禁状态", gate_note],
+            ["最大几何误差", f"{a['max_element_err']:.3g}"],
+            ["复算命令", "python3 -B repro_viz.py new_directory"],
+        ],
+    )
+    sources_table = md_table(
+        ["asset_id", "relpath", "role", "sha256"],
+        [[t["asset_id"], t["relpath"], t.get("role"), t["sha256"]] for t in sources],
+    )
+    cleaning_table = md_table(
+        ["table_id", "input_rows", "kept", "missing_excluded", "invalid_quarantined", "dedup_merged"],
+        [
+            [
+                tid,
+                v["input_rows"],
+                v["kept"],
+                v.get("missing_excluded", 0),
+                v.get("invalid_quarantined", 0),
+                v.get("dedup_merged", 0),
+            ]
+            for tid, v in acc.items()
+        ],
+    )
+    methods_table = md_table(
+        ["chart_id", "design_type", "method", "n_valid", "p_raw", "p_adj"],
+        [
+            [
+                r["chart_id"],
+                r["design_type"],
+                r["selected_primary_method"],
+                r["n_valid"],
+                f"{r['p_raw']:.7g}" if r["p_raw"] is not None else "—",
+                f"{r['p_adj']:.7g}" if r["p_adj"] is not None else "—",
+            ]
+            for r in f["charts"]
+        ],
+    )
+    snippet = readable(w / "verified_viz_snippet.md").read_text().strip()
+    snippet_bullets = "\n".join("- " + l for l in snippet.splitlines() if l.strip())
+    report = [
+        "# Scientific visualization audit",
+        "## 交付物快览",
+        quick,
+        "## 1. Sources",
+        sources_table,
         "## 2. Cleaning",
-        dump(f["row_accounting"]),
+        cleaning_table,
         "See row_changes.jsonl for original fields and exclusion flags.",
-        "## 3. Assumptions",
-        dump(load(w / "assumptions.json")),
-        readable(w / "verified_viz_snippet.md").read_text(),
+        "## 3. Assumptions and methods",
+        methods_table,
+        snippet_bullets,
         "## 4. Figures",
     ]
     for c in cards:
+        rejected = "; ".join(f"{x['chart_type']} ({x['reason']})" for x in c["rejected_charts"])
         report += [
             "![" + c["chart_id"] + "](" + c["path"] + ")",
             c["caption"],
             c["interpretation"],
-            c["rationale"] + ". Rejected " + dump(c["rejected_charts"]),
+            c["rationale"] + ". Rejected: " + rejected + ".",
             f"Source {c['table_id']}, maximum geometry error {c['max_element_err']:.3g}.",
         ]
     report += [
         "## 5. Interpretation",
         draft,
         "## 6. Limits and replay",
-        dump(uncertainty),
+        "\n".join("- " + str(u) for u in uncertainty),
         "Run python3 -B repro_viz.py new_directory in a private environment. Core "
         + m["fingerprint"],
     ]
-    art["viz_report.md"] = "\n\n".join(report) + "\n"
-    brief = f"已核对 {len(cards)} 张图，清洗保留 {summary['kept']} 行。详见 viz_report.md、charts/ 和 statistical_summary_table.csv。用 python3 -B repro_viz.py new_directory 复算。签发状态见 result.json，限制见报告第六节。"
+    report_text = "\n\n".join(report) + "\n"
+    require(not verify_viz_numbers(report_text, f), "report number drift")
+    require(not overclaim_scan(report_text), "report overclaim")
+    art["viz_report.md"] = report_text
+    by_chart = {r["chart_id"]: r for r in f["charts"]}
+    spec_by_chart = {c["chart_id"]: c for c in a["charts"]}
+    raw_total = sum(v["input_rows"] for v in acc.values())
+    err_sem = {"IQR": "IQR", "SE": "SE", "SD": "SD", "CI95": "CI95", "MAD": "MAD", "none": "无"}
+    fig_parts = [
+        f"{c['chart_id']} n={by_chart[c['chart_id']]['n_valid']} "
+        f"误差{err_sem.get(spec_by_chart[c['chart_id']]['error_bar_type'], spec_by_chart[c['chart_id']]['error_bar_type'])}"
+        for c in cards
+    ]
+    inf_charts = [r for r in f["charts"] if r.get("p_adj") is not None]
+    stat_txt = (
+        "；".join(
+            f"{r['chart_id']} {r['selected_primary_method']} Holm p_adj={r['p_adj']:.7g}"
+            for r in inf_charts[:2]
+        )
+        if inf_charts
+        else "描述性统计，无推断"
+    )
+    has_na = any(
+        v.get("protected_from_na_missing")
+        for t in inv["tables"]
+        for v in t["variables"].values()
+    )
+    na_note = '，"Na" 按钠元素保护、未补零' if has_na else "，缺失按口径隔离、未补零"
+    status_note = "partial（存在阻断项，见 result.json）" if issues else "候选就绪（最终门禁状态以 result.json 为准）"
+    chart_paths = "、".join(c["path"] for c in cards[:4]) + (" 等" if len(cards) > 4 else "")
+    brief_lines = [
+        f"签发状态：{status_note}。清洗保留 {summary['kept']} 行（输入 {raw_total} 行）{na_note}。",
+        "图件：" + "；".join(fig_parts) + "。",
+        f"统计：{stat_txt}。最大几何误差 {a['max_element_err']:.3g}。",
+        f"产物：viz_report.md、{chart_paths}、statistical_summary_table.csv、repro_viz.py。",
+        "局限：观察性比较，关联不代表因果；样本量与缺失见报告第六节。",
+    ]
+    while len(brief_lines) > 1 and (
+        len("\n".join(brief_lines)) > 2500 or brief_tokens("\n".join(brief_lines)) > 400
+    ):
+        brief_lines.pop()
+    brief = "\n".join(brief_lines)
+    require(not verify_viz_numbers(brief, f), "brief number drift")
+    require(not overclaim_scan(brief), "brief overclaim")
     art["final_reply_brief.md"] = brief
     names = (
         list(art)

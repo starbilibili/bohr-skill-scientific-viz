@@ -40,7 +40,7 @@ def compliance(root, strict=False):
             continue
         require(
             p.name in ("LICENSE", "GITHUB_URL.txt")
-            or p.suffix in ".md .json .yaml .py .csv .tsv".split(),
+            or p.suffix in {".md", ".py", ".json", ".yaml", ".yml", ".csv", ".bib", ".txt", ".tex"},
             "extension",
         )
         b = p.read_bytes()
@@ -49,7 +49,7 @@ def compliance(root, strict=False):
         require(0 < len(b) <= 500000 and not b"\0" in b, "binary or size")
         require(
             not re.search(
-                r"/(?:Users|home)/|[A-Za-z]:\\(?:Users|Windows)\\|(?:ghp_|sk-)[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY",
+                r"/(?:Users|home|personal)/|[A-Za-z]:\\(?:Users|Windows)\\|(?:ghp_|sk-)[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY",
                 s,
             ),
             "sensitive string " + p.name,
@@ -78,7 +78,9 @@ def compliance(root, strict=False):
     require(
         50 <= len(sub.splitlines()) <= 70
         and re.findall("(?m)^## (.*)", sub) == ["好任务", "好作品", "好效果"]
-        and "本地合成验证，不代表官方测试集得分" in sub,
+        and "本地合成验证，不代表官方测试集得分" in sub
+        and "local_tests" not in sub
+        and not re.search(r"(?m)^[0-9a-f]{64}[ \t]*$", sub),
         "submission",
     )
     return dict(files=len(files), bytes=size)

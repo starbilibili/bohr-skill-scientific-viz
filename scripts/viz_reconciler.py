@@ -2,9 +2,10 @@ from viz_code_and_integrity_auditor import *
 
 
 COUNT = re.compile(
-    r"(?P<kind>总计|共纳入|纳入|合计|保留|total(?: kept)?|总样本量|原始行数|input_rows|kept)"
-    r"\s*[:=：]?\s*(?P<number>\d+)(?![\d.])(?:\s*(?:条|行|个|例|篇|records?|samples?|rows?)|(?=\s*$|[，,。;；]))"
-    r"|(?:^|[，,。;；])\s*(?P<bare>\d+)\s*(?:条|行|例|篇|records?|samples?|rows?)",
+    r"(?P<kind>总计|共纳入|纳入|合计|保留|total(?: kept)?|总样本量|原始行数|输入(?:行数)?|input_rows|raw_rows|input(?:\s+rows?)?|kept)"
+    r"\s*[:=：]?\s*(?P<number>\d+)(?![\d.])(?:\s*(?:条|行|个|例|篇|records?|samples?|rows?)|(?=\s*$|[，,。;；)）]))"
+    r"|(?:^|[，,。;；(（])\s*(?P<bare>\d+)\s*(?:条|行|例|篇|records?|samples?|rows?)"
+    r"|共\s*(?P<aggn>\d+)\s*(?:条|行|例|篇|个(?:样本|观测|记录|病例|数据)|records?|samples?|rows?)",
     re.I,
 )
 GROUP = re.compile(
@@ -77,11 +78,11 @@ def verify_viz_numbers(text, f, chart_id=None):
 
     for pat in RULE["whitelist"]:
         text = re.sub(pat, redact, text, flags=re.I)
-    for line in text.splitlines():
+    for line in clauses(text):
         multiple_n = len(re.findall(r"(?<![A-Za-z_])n\s*[=:：]", line, re.I)) > 1
         for m in COUNT.finditer(line):
-            kind = (m["kind"] or "").lower()
-            number = int(m["number"] or m["bare"])
+            kind = (m["kind"] or ("共" if m["aggn"] else "")).lower()
+            number = int(m["number"] or m["bare"] or m["aggn"])
             prefix = re.split(r"[。;；!?！？]", line[: m.start()])[-1]
             owner, candidates = scope(prefix, charts, totals)
             if not owner:
@@ -90,7 +91,7 @@ def verify_viz_numbers(text, f, chart_id=None):
             # COUNT consumes aggregate words such as 共纳入 and total kept.
             aggregate = AGGREGATE.search(local) or AGGREGATE.search(kind)
             named, sizes = group_counts(local, candidates)
-            if kind in ("原始行数", "input_rows"):
+            if kind in ("原始行数", "input_rows", "raw_rows", "输入", "输入行数", "input", "input row", "input rows"):
                 vals = (
                     [totals[owner]["input_rows"]]
                     if owner in totals
@@ -117,6 +118,8 @@ def verify_viz_numbers(text, f, chart_id=None):
                 )
             else:
                 vals = [kept]
+                if chart_id:
+                    vals += [r["n_valid"] for r in candidates]
             if number not in vals:
                 errors.append(m[0])
 
@@ -193,14 +196,20 @@ def conservation(w, o):
             name = export_name(cid, ext)
             exports = a.get("exports", {}).get(cid, {})
             if name not in exports:
-                require(
-                    any(
-                        issue.startswith(f"{cid}:export:{name}:")
-                        or issue in (cid + ":font_glyph_missing", cid + ":optional export disabled")
-                        for issue in a.get("blocking_issues", [])
-                    ),
-                    "unreported export failure " + name,
+                status = a.get("export_status", {}).get(cid, {}).get(ext)
+                reported = any(
+                    issue.startswith(f"{cid}:export:{name}:")
+                    or issue in (cid + ":font_glyph_missing", cid + ":optional export disabled")
+                    for issue in a.get("blocking_issues", [])
                 )
+                if status is not None:
+                    require(
+                        status.get("state") in ("disabled", "font_glyph_missing", "failed")
+                        and reported,
+                        "unreported export failure " + name,
+                    )
+                else:
+                    require(reported, "unreported export failure " + name)
                 continue
             require(sha(o / "charts" / name) == exports[name], "export drift")
     require(checks == a["checks"] and fingerprint(f, checks) == a["fingerprint"], "audit drift")
@@ -264,11 +273,17 @@ def reconcile(w, payload):
         }[c["chart_type"]]
         method = r["selected_primary_method"]
         test_label = method + (
-            f", Holm p_adj={r['p_adj']:.6g}" if r["p_adj"] != None else ", no inference"
+            f", Holm p_adj={r['p_adj']:.7g}" if r["p_adj"] != None else ", no inference"
         )
         if not r["n_valid"]:
             legend = "empty_after_filter, no estimates"
-        caption = f"{cid} · {c.get('title') or STYLE['chart_type_policy'][c['chart_type']]} — {c['y']} ({c['unit']}) by {c['x']} ({c['x_unit']}). {legend}. Scales {c['x_scale']}/{c['y_scale']}. {c['center'] if c['chart_type'] not in (STACK, BAR) else ''} / {c['error_bar_type']}. n={r['n_valid']} {dump(r['sample_sizes']['n_per_group'])}. {test_label}. {take('caption_blocks')} Association only. {c['width_mm']} mm, {c['dpi']} dpi target."
+        groups_txt = "; ".join(f"{k}: n={v}" for k, v in r["sample_sizes"]["n_per_group"].items())
+        err_desc = (
+            f"{c['center']} / {c['error_bar_type']}"
+            if c["chart_type"] not in (STACK, BAR)
+            else f"error_bar={c['error_bar_type']}"
+        )
+        caption = f"{cid} · {c.get('title') or STYLE['chart_type_policy'][c['chart_type']]} — {c['y']} ({c['unit']}) by {c['x']} ({c['x_unit']}). {legend}. Scales {c['x_scale']}/{c['y_scale']}. {err_desc}. n={r['n_valid']}; {groups_txt}. {test_label}. {take('caption_blocks')} Association only. {c['width_mm']} mm, {c['dpi']} dpi target."
         if not r["n_valid"]:
             caption = f"{cid} · empty_after_filter. No valid records, no inference."
         cards.append(

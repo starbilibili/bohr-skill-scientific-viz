@@ -1,12 +1,6 @@
 from contract_compiler import *
 
 
-def brief_tokens(text):
-    # Offline estimate: split long Latin words, digit runs and punctuation.
-    parts = re.findall(r"[a-zA-Z]{1,4}|[0-9]{1,3}|[^\s]|\n", text)
-    return len(parts) + (sum("\u3400" <= p <= "\u9fff" for p in parts) + 1) // 2
-
-
 def main(a):
     w = a.work
     o = a.output
@@ -120,6 +114,9 @@ def main(a):
             candidate["uncertainty"] and text and len(text) <= 2500 and brief_tokens(text) <= 400,
             "brief or uncertainty",
         )
+        f = load(w / "stats_frozen.json")
+        require(not verify_viz_numbers(text, f), "brief number drift")
+        require(not overclaim_scan(text), "brief overclaim")
         files(["final_reply_brief.md"])
 
     for j, fn in enumerate([one, two, three, four, five, six, seven, eight], 1):

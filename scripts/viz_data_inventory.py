@@ -403,6 +403,106 @@ def role(p, controls):
     )
 
 
+def _time_like(levels):
+    return bool(levels) and all(
+        re.fullmatch(r"Baseline|(?:T|Week|day_)\s*\d+", x, re.I) for x in levels
+    )
+
+
+def build_plan_skeleton(inv):
+    """Prefill a structurally valid plan starter from the real inventory."""
+    mappings = []
+    dedup = {}
+    charts = []
+    counter = 0
+    for t in inv["tables"]:
+        tid = t["table_id"]
+        variables = t["variables"]
+        col_order = [c for c in (t.get("columns") or list(variables)) if c in variables]
+        unit_cols = [k for k in col_order if variables[k]["role"] == "unit_column"]
+        id_cols = [k for k in col_order if variables[k]["scale"] == "id"]
+        dedup[tid] = id_cols[:1]
+        outcome = next(
+            (k for k in col_order if variables[k]["scale"] in ("continuous", "count")), None
+        )
+        for col in col_order:
+            v = variables[col]
+            m = dict(table_id=tid, column=col, scale=v["scale"])
+            if v["ordinal_levels"]:
+                m["ordinal_levels"] = list(v["ordinal_levels"])
+            if len(v["inline_units"]) == 1:
+                m["unit"] = v["inline_units"][0]
+            elif unit_cols and col == outcome:
+                m["unit_col"] = unit_cols[0]
+            if col.lower() == "ph":
+                m["bounds"] = [0, 14]
+            elif v["scale"] == "count" or re.search(r"concentration|浓度", col, re.I):
+                m["bounds"] = [0, 1e300]
+            mappings.append(m)
+        if not outcome:
+            continue
+        time_col = next(
+            (
+                k
+                for k in col_order
+                if variables[k]["scale"] == "time_series" or _time_like(variables[k]["ordinal_levels"])
+            ),
+            None,
+        )
+        ordinal_group = next(
+            (
+                k
+                for k in col_order
+                if variables[k]["scale"] == "ordinal"
+                and variables[k]["ordinal_levels"]
+                and not _time_like(variables[k]["ordinal_levels"])
+            ),
+            None,
+        )
+        nominal = next(
+            (
+                k
+                for k in col_order
+                if variables[k]["scale"] == "nominal" and variables[k]["cardinality"] >= 2
+            ),
+            None,
+        )
+        used = set()
+        starters = []
+        if time_col:
+            starters.append((time_col, "line_trend_with_error_band", "SE", "grouped_bar", "Continuous time requires spacing."))
+        if ordinal_group:
+            starters.append((ordinal_group, "boxplot_with_jitter", "IQR", "bar_chart", "Few observations per group, show dispersion."))
+        if nominal and nominal not in used:
+            starters.append((nominal, "horizontal_sorted_bar", "none", "pie_chart", "Many classes make angle comparison difficult."))
+        for x, typ, err, rej, reason in starters:
+            if x in used or x == outcome:
+                continue
+            used.add(x)
+            counter += 1
+            chart = dict(
+                chart_id=f"F{counter}",
+                table_id=tid,
+                x=x,
+                y=outcome,
+                chart_type=typ,
+                error_bar_type=err,
+                design_type="descriptive_only",
+                redundant_encoding=True,
+                formats=["svg"],
+                rejected_charts=[dict(chart_type=rej, reason=reason)],
+            )
+            if typ == "horizontal_sorted_bar":
+                chart.update(aggregate="sum", top_k=5)
+            charts.append(chart)
+    return dict(
+        charts=charts,
+        column_mappings=mappings,
+        dedup_policy=dedup,
+        unit_rules=[],
+    )
+
+
 def walk(root, exclude):
     for p in sorted(root.iterdir()):
         rel = p.name
@@ -529,6 +629,7 @@ def main(a):
     write(w / "snapshot_manifest.json", assets)
     write(w / "data_profile.json", [{k: v for k, v in t.items() if k != "rows"} for t in tables])
     write(w / "data_inventory.json", inv)
+    write(w / "plan_skeleton.json", build_plan_skeleton(inv))
     write(w / "rule_chunks.jsonl", lines(rules))
     summary = [
         f"{t['table_id']} {t['asset_id']} {t['name']} n={len(t['rows'])} {t['columns']} {t['faults']}"

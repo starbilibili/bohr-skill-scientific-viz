@@ -187,8 +187,8 @@
     "(?:#\\w{6}|(?:UTF-|T|A|C|S|HTTP\\s*|GB)\\d+|\\d+(?:\\.\\d+)?\\s*(?:pt|mm|dpi|%)|pH\\s*0-14|10\\.\\d{4,9}/\\S+|(?:Fig\\.?|Table|Panel|Section)\\s*\\d+)",
     "(?:arXiv:\\s*\\d{4}\\.\\d+|PMID:?\\s*\\d+|#[0-9A-Fa-f]{3}\\b|(?:图|表|第)\\s*\\d+\\s*(?:节|章)?|(?:pH|threshold|阈值)\\s*[<>=≤≥:：]+\\s*[-+]?\\d+(?:\\.\\d+)?)"
   ],
-  "overclaim": "全球首创|证明.{0,6}因果|因果证明|实验设计|论文(?:写作|润色)|统计方法创新|图像后期美化|\\bproves?\\s+causality\\b|\\bestablish(?:es)?\\s+causal(?:ity|\\b)|\\bcauses?\\s+[^.。;；\\n]{0,30}\\b(?:directly|conclusively|inevitably)\\b|\\b(?:directly|conclusively|inevitably)\\s+causes?\\b|first in the world|因果关系已(?:被)?证实|确定.{0,4}因果|必然导致|证明了?[^。；\\n]{0,20}导致|已完成全文润色|demonstrates? causality|causal proof",
-  "negation": "\\b(?:not|no|cannot|nor|neither|unable|never|without|lacks|unavailable|limited to)\\b|不能|绝不|不要|并非|未获|不负责|不代表|尚待|禁止|不可|无法|不足以|不作|未能|无证据|不涉及|不提供|不支持|不得|未曾|不做|不进行|没有|不应|并不|不构成|不作出|未证实|未完全|未证明|尚不能|仍待|难以|不用于|不意味着|不支持|并未",
+  "overclaim": "全球首创|证明.{0,6}因果|因果证明|实验设计|论文(?:写作|润色)|统计方法创新|图像后期美化|\\b(?:proves?|proved|proven)\\s+causality\\b|\\bestablish(?:es|ed)?\\s+causal(?:ity|\\b)|\\bcauses?\\s+[^.。;；\\n]{0,30}\\b(?:directly|conclusively|inevitably)\\b|\\b(?:directly|conclusively|inevitably)\\s+causes?\\b|first in the world|因果关系已(?:被)?证实|确定.{0,4}因果|必然导致|证明了?[^。；\\n]{0,20}导致|已完成全文润色|\\b(?:demonstrates?|demonstrated)\\s+causality\\b|causal proof",
+  "negation": "\\b(?:not|no|cannot|nor|neither|unable|never|without|lacks|unavailable|limited to|may|might|could|unclear|unverified|uncertain|whether|possibly|probably|potential(?:ly)?|can['’]t|couldn['’]t|don['’]t|doesn['’]t|didn['’]t|isn['’]t|aren['’]t|wasn['’]t|weren['’]t|hasn['’]t|haven['’]t|hadn['’]t|won['’]t|wouldn['’]t|shouldn['’]t)\\b|不能|绝不|不要|并非|未获|不负责|不代表|尚待|禁止|不可|无法|不足以|不作|未能|无证据|不涉及|不提供|不支持|不得|未曾|不做|不进行|没有|不应|并不|不构成|不作出|未证实|未完全|未证明|尚不能|仍待|难以|不用于|不意味着|不支持|并未|可能|也许|未必|不确定|尚不清楚|是否|难以确认",
   "methods": {
     "one_sample": [
       "one_sample_t",

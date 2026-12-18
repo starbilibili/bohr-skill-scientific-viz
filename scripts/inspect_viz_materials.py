@@ -1,8 +1,23 @@
 from common import *
+from viz_data_inventory import build_plan_skeleton
 
 
 def main(a):
     inv = inventory(a.work)
+    if a.plan_skeleton:
+        skeleton = build_plan_skeleton(inv)
+        write(a.plan_skeleton, skeleton)
+        print(
+            dump(
+                dict(
+                    plan_skeleton=str(a.plan_skeleton),
+                    charts=len(skeleton["charts"]),
+                    columns=len(skeleton["column_mappings"]),
+                    tables=sorted(skeleton["dedup_policy"]),
+                )
+            )[:1500]
+        )
+        return
     ts = inv["tables"]
     if a.table:
         t = next(t for t in ts if t["table_id"] == a.table)
@@ -47,4 +62,5 @@ if __name__ == "__main__":
         p.add_argument("--" + k)
     for k, d in [("offset", 0), ("limit", 20), ("max-chars", 6000)]:
         p.add_argument("--" + k, type=int, default=d)
+    p.add_argument("--plan-skeleton", type=absolute)
     cli("viz_materials_inspect", p, main)

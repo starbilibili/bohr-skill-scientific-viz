@@ -80,4 +80,35 @@ def run(skip):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--stdlib-only", action="store_true")
-    print(dump(run(p.parse_args().stdlib_only)))
+    p.add_argument("--keep-out")
+    args = p.parse_args()
+    if args.keep_out:
+        dest = absolute(args.keep_out)
+        with tempfile.TemporaryDirectory() as tmp:
+            w, o, i = demo(Path(tmp), args.stdlib_only)
+            r = load(o / "result.json")
+            require(
+                r["status"] == "complete"
+                and load(w / "rollback_verification.json")["verified"],
+                "incomplete",
+            )
+            mkdir(dest.parent)
+            shutil.copytree(o, dest, dirs_exist_ok=True)
+            gates = sum(load(w / "gate_report.json")["gates"].values())
+            err = load(w / "viz_audit.json")["max_element_err"]
+            print(
+                f"status={r['status']} charts={r['summary']['charts']} "
+                f"kept={r['summary']['kept']} gates={gates}/8 max_err={err:.3g}"
+            )
+            for name in [
+                "charts/F1.svg",
+                "charts/F2.svg",
+                "charts/F3.svg",
+                "viz_report.md",
+                "statistical_summary_table.csv",
+                "result.json",
+                "repro_viz.py",
+            ]:
+                print(str(dest / name))
+    else:
+        print(dump(run(args.stdlib_only)))

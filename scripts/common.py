@@ -755,6 +755,11 @@ def contract(case):
                 v = json.loads(v)
             except ValueError:
                 break
+        if isinstance(v, bool):
+            if v:
+                return {}, notes
+            notes.append("text_spec: output_contract false forbids any result")
+            return False, notes
         if not isinstance(v, dict) or not v:
             break
         inner = None
@@ -765,12 +770,18 @@ def contract(case):
                     x = json.loads(x)
                 except ValueError:
                     continue
+            if isinstance(x, bool):
+                inner = x
+                break
             if isinstance(x, dict) and set(x) & (
                 (KEYS - {"title", "description", "default", "examples", "format"}) | set(WRAPS)
             ):
                 inner = x
                 break
         if inner is not None:
+            if isinstance(inner, bool):
+                v = inner
+                continue
             outer = v
             v = {**{k: v[k] for k in ("$defs", "definitions") if k in v}, **inner}
             for k in ("$defs", "definitions"):
@@ -884,7 +895,11 @@ def validate_against_contract(value, schema, notes=None, *, root_schema=None):
 
 def schema_choices(spec, root):
     """Yield groups of simultaneous constraints at a single instance location."""
-    node = as_dict(deref(spec, root))
+    node = deref(spec, root)
+    if isinstance(node, bool):
+        return [[node]]
+    if not isinstance(node, dict):
+        node = {}
     groups = [[node]]
     for sub in node.get("allOf", []):
         groups = [a + b for a in groups for b in schema_choices(sub, root)]
@@ -900,6 +915,8 @@ def prune_closed(value, subschema, root_schema):
         return value
 
     def child(v, specs):
+        if any(s is False for s in specs):
+            return None
         specs = [s for s in specs if isinstance(s, dict) and s]
         if not specs:
             return v
@@ -908,16 +925,25 @@ def prune_closed(value, subschema, root_schema):
 
     def project_group(group):
         if isinstance(value, list):
-            items = [s.get("items") for s in group]
-            return [child(x, items) for x in value]
+            if any(s is False for s in group):
+                return []
+            items = [deref(s.get("items"), root_schema) for s in group if isinstance(s, dict)]
+            return [child(x, items) for x in value if not any(s is False for s in items)]
         result = {}
         for key, x in value.items():
+            if any(s is False for s in group):
+                continue
             specs = [
-                s.get("properties", {}).get(key, s.get("additionalProperties", True)) for s in group
+                deref(s.get("properties", {}).get(key, s.get("additionalProperties", True)), root_schema)
+                for s in group
+                if isinstance(s, dict)
             ]
+            if any(s is False for s in specs):
+                continue
             if any(
                 s.get("additionalProperties") is False and key not in s.get("properties", {})
                 for s in group
+                if isinstance(s, dict)
             ):
                 continue
             result[key] = child(x, specs)
@@ -945,12 +971,22 @@ def prune_closed(value, subschema, root_schema):
 
 def property_specs(schema, name):
     for group in schema_choices(schema, schema):
+        if any(s is False for s in group):
+            continue
         if any(
             s.get("additionalProperties") is False and name not in s.get("properties", {})
             for s in group
+            if isinstance(s, dict)
         ):
             continue
-        yield {"allOf": [s["properties"][name] for s in group if name in s.get("properties", {})]}
+        subs = [
+            deref(s["properties"][name], schema)
+            for s in group
+            if isinstance(s, dict) and name in s.get("properties", {})
+        ]
+        if any(s is False for s in subs):
+            continue
+        yield {"allOf": subs}
 
 
 def status_of(schema, success):
@@ -986,6 +1022,8 @@ def status_of(schema, success):
     for spec in specs:
         for group in schema_choices(spec, schema):
             for s in group:
+                if not isinstance(s, dict):
+                    continue
                 for x in [*as_list(s.get("enum")), s.get("const")]:
                     if str(x).lower() in words and not validate_against_contract(
                         x, spec, root_schema=schema
@@ -1275,19 +1313,29 @@ def cli(tool, p, fn):
         raise SystemExit(2)
 
 
+YET_NEGATION = (
+    r"(?:not|cannot|never|can['’]t|couldn['’]t|don['’]t|doesn['’]t|didn['’]t|"
+    r"isn['’]t|aren['’]t|wasn['’]t|weren['’]t|hasn['’]t|haven['’]t|hadn['’]t|"
+    r"won['’]t|wouldn['’]t|shouldn['’]t)"
+)
+
+
+def clauses(text):
+    """Split prose into clauses, protecting abbreviations and negation + yet."""
+    # Keep temporal "yet" with its negation, including contracted forms.
+    text = re.sub(r"\b" + YET_NEGATION + r"[ \t]+yet\b", "not", text, flags=re.I)
+    boundary = (
+        r"[\n。;；!?！？]|(?<!\bFig)(?<!\bvs)(?<!\bal)(?<!\be\.g)(?<!\bi\.e)"
+        r"(?<!\bDr)(?<!\bFigs)(?<!\bEq)(?<!\bTab)(?<!\bNo)\.(?=\s+(?-i:[A-Z0-9\u4e00-\u9fff(\[])|$)"
+        r"|\b(?:but|however|although|yet)\b|然而|但是|不过|尽管"
+    )
+    return [clause for clause in re.split(boundary, text, flags=re.I) if clause]
+
+
 def overclaim_scan(text):
     errors = []
     if isinstance(text, str):
-        # Keep temporal "yet" with its negation, including contracted forms.
-        text = re.sub(
-            r"\b(?:not|cannot|can['’]t|couldn['’]t|never)[ \t]+yet\b", "not", text, flags=re.I
-        )
-        boundary = (
-            r"[\n。;；!?！？]|(?<!\bFig)(?<!\bvs)(?<!\bal)(?<!\be\.g)(?<!\bi\.e)"
-            r"(?<!\bDr)(?<!\bFigs)(?<!\bEq)(?<!\bTab)\.(?=\s+(?-i:[A-Z0-9\u4e00-\u9fff(\[])|$)"
-            r"|\b(?:but|however|although|yet)\b|然而|但是|不过|尽管"
-        )
-        for clause in re.split(boundary, text, flags=re.I):
+        for clause in clauses(text):
             # Compare start positions because 未证明 overlaps 证明因果.
             negation = re.search(RULE["negation"], clause, re.I)
             for m in re.finditer(RULE["overclaim"], clause, re.I):
@@ -1318,3 +1366,11 @@ def authored(data):
                 "unresolved_exceptions",
             ) and not k.endswith("_quote"):
                 yield from authored(v)
+
+
+def brief_tokens(text):
+    # Offline estimate: split long Latin words, digit runs and punctuation.
+    parts = re.findall(r"[a-zA-Z]{1,4}|[0-9]{1,3}|[^\s]|\n", text)
+    return len(parts) + (sum("㐀" <= p <= "鿿" for p in parts) + 1) // 2
+
+

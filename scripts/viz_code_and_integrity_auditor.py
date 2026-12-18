@@ -617,6 +617,7 @@ def main(a):
     checks = []
     issues = []
     extras = {}
+    export_status = {}
     for c, r in zip(charts, f["charts"]):
         path = o / "charts" / (c["chart_id"] + ".svg")
         data = render(c, r)[0]
@@ -629,8 +630,18 @@ def main(a):
                 require(not a.stdlib_only, "optional export disabled")
                 info = export(path, dict(c, formats=["svg", fmt]))
                 extras.setdefault(cid, {}).update(info)
+                export_status.setdefault(cid, {})[fmt] = dict(state="ok", summary="")
             except Exception as exc:
-                issues.append(f"{cid}:export:{export_name(cid, fmt)}:{str(exc)[:120]}")
+                message = str(exc)[:120]
+                state = (
+                    "disabled"
+                    if "optional export disabled" in message
+                    else "font_glyph_missing"
+                    if "font_glyph_missing" in message
+                    else "failed"
+                )
+                export_status.setdefault(cid, {})[fmt] = dict(state=state, summary=message)
+                issues.append(f"{cid}:export:{export_name(cid, fmt)}:{message}")
     fp = fingerprint(f, checks)
     script = repro(w, p, charts, fp)
     write(o / "repro_viz.py", script)
@@ -646,6 +657,7 @@ def main(a):
         charts=charts,
         checks=checks,
         exports=extras,
+        export_status=export_status,
         blocking_issues=issues,
         resolved_conflicts=resolved,
         fingerprint=fp,
